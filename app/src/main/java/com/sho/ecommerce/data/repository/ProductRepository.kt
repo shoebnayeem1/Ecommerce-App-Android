@@ -6,14 +6,11 @@ import com.sho.ecommerce.data.model.Cart
 import com.sho.ecommerce.data.model.Product
 import com.sho.ecommerce.data.model.User
 import com.sho.ecommerce.utils.Resource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import javax.inject.Singleton
-
-
-
-
 
 /*
 * 7.Create Repository class
@@ -50,6 +47,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getProducts: Success, items count: ${response.size}")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getProducts: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }
@@ -63,6 +61,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getCategories: Success, count: ${response.size}")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getCategories: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }
@@ -76,6 +75,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getProductsByCategory: Success for $category, count: ${response.size}")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getProductsByCategory: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }
@@ -89,6 +89,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getProductDetail: Success for ID: $id")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getProductDetail: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }
@@ -102,6 +103,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getCarts: Success, count: ${response.size}")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getCarts: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }
@@ -115,6 +117,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getUsers: Success, count: ${response.size}")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getUsers: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }
@@ -128,6 +131,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getUserDetail: Success for ID: $id")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getUserDetail: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }
@@ -141,6 +145,7 @@ class ProductRepositoryImpl @Inject constructor(
             Log.d(TAG, "getUserCart: Success for User ID: $id, count: ${response.size}")
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "getUserCart: Error: ${e.message}")
             emit(Resource.Error(e.message ?: "An unknown error occurred"))
         }

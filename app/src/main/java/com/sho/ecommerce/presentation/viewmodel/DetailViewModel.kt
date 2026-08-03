@@ -1,9 +1,10 @@
 package com.sho.ecommerce.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sho.ecommerce.data.model.Product
-import com.sho.ecommerce.data.repository.ProductRepository
+import com.sho.ecommerce.domain.model.Product
+import com.sho.ecommerce.domain.use_case.GetProductDetailUseCase
 import com.sho.ecommerce.utils.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,28 +18,36 @@ data class ProductDetailState(
     val product: Product? = null,
     val error: String? = null
 )
-/*
-* 6. Create ViewModel
-* */
+
+/**
+ * DetailViewModel - Manages State for Product Detail Screen.
+ */
 @HiltViewModel
 class DetailViewModel @Inject constructor(
-    private val repository: ProductRepository
+    private val getProductDetailUseCase: GetProductDetailUseCase
 ) : ViewModel() {
+
+    private companion object {
+        const val TAG = "DetailViewModel"
+    }
 
     private val _state = MutableStateFlow(ProductDetailState())
     val state: StateFlow<ProductDetailState> = _state.asStateFlow()
 
     fun getProductDetail(id: Int) {
+        Log.d(TAG, "getProductDetail: Requesting product ID: $id")
         viewModelScope.launch {
-            repository.getProductDetail(id).collect { result ->
+            getProductDetailUseCase(id).collect { result ->
                 when (result) {
                     is Resource.Loading -> {
                         _state.value = ProductDetailState(isLoading = true)
                     }
                     is Resource.Success -> {
+                        Log.d(TAG, "getProductDetail: Success for ID: $id")
                         _state.value = ProductDetailState(product = result.data)
                     }
                     is Resource.Error -> {
+                        Log.e(TAG, "getProductDetail: Error for ID $id: ${result.message}")
                         _state.value = ProductDetailState(error = result.message)
                     }
                 }

@@ -1,18 +1,47 @@
 # 🛒 Ecommerce Android App
 
-## ✨ Highlights
-- Built using MVVM Architecture
-- Dependency Injection with Hilt
-- Clean and scalable code
-- Beginner-friendly structure
-## 📱 Overview
-This is a modern Ecommerce Android application built using best practices in Android development.
+## 🚀 Overview
+A modern Ecommerce Android application built using **MVVM + Clean Architecture**.
 
-The app follows **MVVM architecture** and uses **Hilt for Dependency Injection** to ensure scalability, maintainability, and clean code structure.
+This project demonstrates real-world Android development practices including authentication, local data persistence, and scalable architecture.
+
+---
+
+## ✨ Features
+
+### 🔐 Authentication
+- User Login & Registration
+- Input Validation
+- Session Handling
+
+### 🛍 Ecommerce
+- Product Listing
+- Category-wise Filtering
+- Product Details Screen
+- Add to Cart / Shopping List
+
+### 💾 Local Database
+- Room Database integration
+- Offline support
+- Persistent cart storage
+
+### ⚡ UI/UX
+- Clean & modern UI
+- Smooth user experience
+- Proper loading & error handling
 
 ---
 
 ## 📸 App Screenshots
+
+### Splash Screen
+![Splash](screenshots/splash.png)
+
+### Login Screen
+![Login](screenshots/login.png)
+
+### Register Screen
+![Register](screenshots/register.png)
 
 ### 🏠 Home Screen
 ![Home](screenshots/home.png)
@@ -26,41 +55,56 @@ The app follows **MVVM architecture** and uses **Hilt for Dependency Injection**
 ### 👤 Profile Screen
 ![Profile](screenshots/profile.png)
 
-### 🛍 Shopping List / Cart
+### 🛍 Cart
 ![Cart](screenshots/shoppinglist.png)
 
 ---
 
-## 🎥 App Demo
-
-[![Watch Demo](https://img.youtube.com/vi/LrJLZBzChsc/0.jpg)](https://youtube.com/shorts/LrJLZBzChsc)
-
----
-
-## 🚀 Features
-- Browse Products
-- Category-wise Filtering (Electronics, Home, etc.)
-- Product Details Screen
-- Add to Cart / Shopping List
-- Clean UI & Smooth UX
+## 🎥 Demo
+https://youtube.com/shorts/jWagPkvb0I4
 
 ---
 
 ## 🏗 Architecture
 - MVVM (Model-View-ViewModel)
+- Clean Architecture
 - Repository Pattern
 - Separation of Concerns
-- Scalable Code Structure
 
 ---
 
 ## 🛠 Tech Stack
 - Kotlin
-- Android Studio
+- Jetpack Components
 - Hilt (Dependency Injection)
-- LiveData / ViewModel
-- Retrofit (if used)
+- Room Database
+- Retrofit
+- LiveData / Flow
 
 ---
 
 ## 📂 Project Structure
+
+data/
+- repository
+- local (Room DB)
+- remote (API)
+
+domain/
+- model
+- usecases
+
+presentation/
+- ui
+- viewmodel
+
+---
+## 🔥 Future Improvements
+- Implement Pagination using Paging 3
+- Add Firebase Authentication & Push Notifications
+- Integrate CI/CD pipeline (GitHub Actions)
+- Write Unit & UI Tests for better reliability
+---
+
+## 👨‍💻 Author
+Shoeb Nayeem

@@ -1,49 +1,44 @@
 package com.sho.ecommerce.data.api
 
 import com.sho.ecommerce.data.model.Product
-import com.sho.ecommerce.data.model.Cart
 import com.sho.ecommerce.data.model.User
 import retrofit2.http.GET
 import retrofit2.http.Path
 
-/*
-* 2-Create for API INTERFACE
-* Description : suspend → coroutine ke liye (background thread)
-* */
+/**
+ * Wrapper for ReqRes list responses
+ */
+data class ReqResListResponse<T>(
+    val data: List<T>
+)
 
+/**
+ * Wrapper for ReqRes single object responses
+ */
+data class ReqResResponse<T>(
+    val data: T
+)
+
+/**
+ * Retrofit API Interface - Data Layer
+ * Updated to use ReqRes public API endpoints.
+ */
 interface ProductApi {
 
-    @GET("products")
-    suspend fun getProducts(): List<Product>
+    @GET("api/unknown")
+    suspend fun getProducts(): ReqResListResponse<Product>
 
-    @GET("products/categories")
-    suspend fun getCategories(): List<String>
+    @GET("api/unknown")
+    suspend fun getCategories(): ReqResListResponse<Product> // Using resources as categories for now
 
-    @GET("products/category/{category}")
-    suspend fun getProductsByCategory(
-        @Path("category") category: String
-    ): List<Product>
+    @GET("api/users")
+    suspend fun getUsers(): ReqResListResponse<User>
 
-    @GET("products/{id}")
+    @GET("api/unknown/{id}")
     suspend fun getProductDetail(
         @Path("id") id: Int
-    ): Product
+    ): ReqResResponse<Product>
 
-    @GET("carts")
-    suspend fun getCarts(): List<Cart>
-
-    @GET("users")
-    suspend fun getUsers(): List<User>
-
-    @GET("products?limit=5")
-    suspend fun getLimitedProducts(): List<Product>
-
-    @GET("products?sort=desc")
-    suspend fun getSortedProducts(): List<Product>
-
-    @GET("carts/user/{id}")
-    suspend fun getUserCart(@Path("id") id: Int): List<Cart>
-
-    @GET("users/{id}")
-    suspend fun getUserDetail(@Path("id") id: Int): User
+    @GET("api/users/{id}")
+    suspend fun getUserDetail(@Path("id") id: Int): ReqResResponse<User>
 }

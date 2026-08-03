@@ -1,12 +1,15 @@
 package com.sho.ecommerce.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
@@ -16,13 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import com.sho.ecommerce.presentation.viewmodel.CartViewModel
 import com.sho.ecommerce.presentation.viewmodel.DetailViewModel
+import com.sho.ecommerce.presentation.viewmodel.ProductViewModel
 import com.sho.ecommerce.ui.components.ErrorScreen
 import com.sho.ecommerce.ui.components.LoadingScreen
 
@@ -31,9 +37,15 @@ import com.sho.ecommerce.ui.components.LoadingScreen
 fun ProductDetailScreen(
     id: Int,
     navController: NavController,
-    viewModel: DetailViewModel = hiltViewModel()
+    viewModel: DetailViewModel = hiltViewModel(),
+    cartViewModel: CartViewModel = hiltViewModel(),
+    productViewModel: ProductViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val homeState by productViewModel.state.collectAsState()
+    val context = LocalContext.current
+    
+    val isWishlisted = homeState.wishlistedProductIds.contains(id)
 
     LaunchedEffect(id) {
         viewModel.getProductDetail(id)
@@ -45,7 +57,16 @@ fun ProductDetailScreen(
                 title = { Text("Product Details") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { productViewModel.toggleWishlist(id) }) {
+                        Icon(
+                            imageVector = if (isWishlisted) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Wishlist",
+                            tint = if (isWishlisted) Color.Red else MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             )
@@ -57,7 +78,10 @@ fun ProductDetailScreen(
                     contentPadding = PaddingValues(16.dp)
                 ) {
                     Button(
-                        onClick = { /* Add to cart logic */ },
+                        onClick = { 
+                            cartViewModel.addToCart(state.product!!)
+                            Toast.makeText(context, "Added to cart!", Toast.LENGTH_SHORT).show()
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {

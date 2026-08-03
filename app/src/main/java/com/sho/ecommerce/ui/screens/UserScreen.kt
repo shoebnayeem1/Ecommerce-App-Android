@@ -1,5 +1,11 @@
 package com.sho.ecommerce.ui.screens
 
+import android.Manifest
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,26 +24,63 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
 import com.sho.ecommerce.presentation.viewmodel.UserViewModel
 import com.sho.ecommerce.ui.components.ErrorScreen
 import com.sho.ecommerce.ui.components.LoadingScreen
+import com.sho.ecommerce.presentation.viewmodel.AuthViewModel
+import com.sho.ecommerce.ui.navigation.Screen
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserScreen(
     id: Int,
     navController: NavController,
-    viewModel: UserViewModel = hiltViewModel()
+    viewModel: UserViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    
+    var showImageSourceDialog by remember { mutableStateOf(false) }
+    var tempPhotoUri by remember { mutableStateOf<Uri?>(null) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { viewModel.saveProfileImage(it.toString()) }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            tempPhotoUri?.let { viewModel.saveProfileImage(it.toString()) }
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            val uri = createTempPictureUri(context)
+            tempPhotoUri = uri
+            cameraLauncher.launch(uri)
+        } else {
+            Toast.makeText(context, "Camera permission denied", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     LaunchedEffect(id) {
         viewModel.getUserDetail(id)
@@ -53,13 +96,10 @@ fun UserScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO: Settings */ }) {
+                    IconButton(onClick = { /* Settings */ }) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                }
             )
         }
     ) { paddingValues ->
@@ -77,16 +117,8 @@ fun UserScreen(
 
                 state.user != null -> {
                     val user = state.user!!
-                    // Replace name logic: use Shoeb Nayeem if requested, else use API data
-                    val displayName = if (user.username.contains("Hohan", ignoreCase = true) || user.username == "johnd") {
-                        "Shoeb Nayeem"
-                    } else {
-                        user.name?.let { "${it.firstname} ${it.lastname}".replaceFirstChar { char -> char.uppercase() } } ?: user.username
-                    }
-
-                    // Replace address logic
-                    val displayAddress = if (user.username == "johnd") "Nagpur, Maharashtra, India" else "${user.address?.city}, ${user.address?.street}"
-
+                    val displayName = "${user.firstName} ${user.lastName}"
+                    
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -99,7 +131,7 @@ fun UserScreen(
                         // Profile Image with Gradient Border
                         Box(
                             modifier = Modifier
-                                .size(120.dp)
+                                .size(130.dp)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.linearGradient(
@@ -111,15 +143,46 @@ fun UserScreen(
                                 )
                                 .padding(4.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surface),
+                                .background(MaterialTheme.colorScheme.surface)
+                                .clickable { showImageSourceDialog = true },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                modifier = Modifier.size(80.dp),
-                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                            )
+                            if (state.profileImage != null) {
+                                AsyncImage(
+                                    model = state.profileImage,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = user.firstName.take(1).uppercase(),
+                                        fontSize = 48.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                            
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.2f)),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CameraAlt,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.padding(bottom = 8.dp).size(20.dp)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
@@ -132,21 +195,14 @@ fun UserScreen(
                         )
 
                         Text(
-                            text = if (user.username == "johnd") "Android Developer" else "User",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        Text(
-                            text = if (user.username == "johnd") "shoeb.dev@gmail.com" else user.email,
+                            text = user.email,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Spacer(modifier = Modifier.height(32.dp))
 
-                        // Stats Row
+                        // Stats Row (Previous Detail)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly
@@ -158,28 +214,18 @@ fun UserScreen(
 
                         Spacer(modifier = Modifier.height(32.dp))
 
-                        // Info Section
                         SectionHeader("Account Information")
                         InfoCard {
-                            InfoItem(
-                                Icons.Default.Email,
-                                "Email",
-                                if (user.username == "johnd") "shoeb.dev@gmail.com" else user.email
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 12.dp),
-                                thickness = 0.5.dp
-                            )
-                            InfoItem(Icons.Default.Phone, "Phone", user.phone ?: "+91 98765 43210")
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 12.dp),
-                                thickness = 0.5.dp
-                            )
-                            InfoItem(Icons.Default.LocationOn, "Address", displayAddress)
+                            InfoItem(Icons.Default.Email, "Email", user.email)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
+                            InfoItem(Icons.Default.Phone, "Phone", "+91 98765 43210")
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
+                            InfoItem(Icons.Default.LocationOn, "Address", "Nagpur, Maharashtra, India")
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))
 
+                        // Professional Links (Previous Detail)
                         SectionHeader("Professional Links")
                         InfoCard {
                             InfoItem(
@@ -189,10 +235,7 @@ fun UserScreen(
                                 isLink = true,
                                 onClick = { uriHandler.openUri("https://www.linkedin.com/in/sheob-nayeem-b5a1371a9") }
                             )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 12.dp),
-                                thickness = 0.5.dp
-                            )
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
                             InfoItem(
                                 icon = Icons.Default.Code,
                                 label = "GitHub",
@@ -204,6 +247,7 @@ fun UserScreen(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
+                        // Preferences (Previous Detail)
                         SectionHeader("Preferences")
                         InfoCard {
                             PreferenceItem(Icons.Default.History, "Order History")
@@ -214,10 +258,13 @@ fun UserScreen(
                         Spacer(modifier = Modifier.height(32.dp))
 
                         Button(
-                            onClick = { /* TODO: Logout */ },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
+                            onClick = { 
+                                authViewModel.logout()
+                                navController.navigate(Screen.Login.route) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
                                 contentColor = MaterialTheme.colorScheme.error
@@ -234,6 +281,30 @@ fun UserScreen(
                 }
             }
         }
+    }
+
+    if (showImageSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showImageSourceDialog = false },
+            title = { Text("Choose Profile Picture") },
+            text = { Text("Would you like to take a new photo or choose from gallery?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showImageSourceDialog = false
+                    galleryLauncher.launch("image/*")
+                }) {
+                    Text("Gallery")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showImageSourceDialog = false
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }) {
+                    Text("Camera")
+                }
+            }
+        )
     }
 }
 
@@ -260,9 +331,7 @@ fun SectionHeader(title: String) {
         text = title,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
         color = MaterialTheme.colorScheme.primary
     )
 }
@@ -272,21 +341,16 @@ fun InfoCard(content: @Composable ColumnScope.() -> Unit) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            content = content
-        )
+        Column(modifier = Modifier.padding(16.dp), content = content)
     }
 }
 
 @Composable
 fun InfoItem(
-    icon: ImageVector,
-    label: String,
+    icon: ImageVector, 
+    label: String, 
     value: String,
     isLink: Boolean = false,
     onClick: (() -> Unit)? = null
@@ -298,21 +362,21 @@ fun InfoItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (isLink) Color(0xFF0077B5) else MaterialTheme.colorScheme.primary,
+            imageVector = icon, 
+            contentDescription = null, 
+            tint = if (isLink) Color(0xFF0077B5) else MaterialTheme.colorScheme.primary, 
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column {
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
+                text = label, 
+                style = MaterialTheme.typography.labelMedium, 
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge,
+                text = value, 
+                style = MaterialTheme.typography.bodyLarge, 
                 fontWeight = if (isLink) FontWeight.Bold else FontWeight.Medium,
                 color = if (isLink) Color(0xFF0A66C2) else MaterialTheme.colorScheme.onSurface,
                 textDecoration = if (isLink) TextDecoration.Underline else TextDecoration.None
@@ -324,9 +388,7 @@ fun InfoItem(
 @Composable
 fun PreferenceItem(icon: ImageVector, title: String) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -350,4 +412,20 @@ fun PreferenceItem(icon: ImageVector, title: String) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+
+private fun createTempPictureUri(context: Context): Uri {
+    val tempFile = File.createTempFile(
+        "profile_pic_${System.currentTimeMillis()}",
+        ".jpg",
+        context.externalCacheDir
+    ).apply {
+        createNewFile()
+        deleteOnExit()
+    }
+    return FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        tempFile
+    )
 }

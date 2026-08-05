@@ -37,7 +37,7 @@ sealed class Screen(val route: String) {
     object Register : Screen("register")
     object Home : Screen("home")
     object ProductDetail : Screen("productDetail/{id}") {
-        fun createRoute(id: Int) = "productDetail/$id"
+        fun createRoute(id: Int) = "productDetail/$id"//here create id from home screen
     }
     object Category : Screen("category/{name}") {
         fun createRoute(name: String) = "category/$name"

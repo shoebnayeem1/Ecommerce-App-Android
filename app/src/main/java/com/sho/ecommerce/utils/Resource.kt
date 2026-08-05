@@ -1,7 +1,7 @@
 package com.sho.ecommerce.utils
 
 /*
-* 4-Create for — RESOURCE CLASS (VERY IMPORTANT)
+* 4-Create for — RESOURCE CLASS (VERY IMPORTANT).its also call sealed class.
 * */
 
 

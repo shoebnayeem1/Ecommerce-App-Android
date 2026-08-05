@@ -1,5 +1,6 @@
 package com.sho.ecommerce.ui.screens
 
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -32,15 +33,19 @@ import com.sho.ecommerce.presentation.viewmodel.ProductViewModel
 import com.sho.ecommerce.ui.components.ErrorScreen
 import com.sho.ecommerce.ui.components.LoadingScreen
 
+private const val TAG = "ProductDetailScreen"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductDetailScreen(
-    id: Int,
+    id: Int,//this id is come from home dashboard item id here
     navController: NavController,
     viewModel: DetailViewModel = hiltViewModel(),
     cartViewModel: CartViewModel = hiltViewModel(),
     productViewModel: ProductViewModel = hiltViewModel()
 ) {
+    
+    Log.d(TAG, "ProductDetailScreen: Loading product with ID: $id")
     val state by viewModel.state.collectAsState()
     val homeState by productViewModel.state.collectAsState()
     val context = LocalContext.current

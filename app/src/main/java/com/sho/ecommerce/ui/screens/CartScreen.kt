@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,11 +31,12 @@ import com.sho.ecommerce.domain.model.CartItem
 import com.sho.ecommerce.presentation.viewmodel.CartViewModel
 import com.sho.ecommerce.ui.components.ErrorScreen
 import com.sho.ecommerce.ui.components.LoadingScreen
-import java.util.Locale
 
 /**
  * Modern and Beautiful Shopping Cart Screen.
  */
+
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CartScreen(
@@ -42,7 +44,6 @@ fun CartScreen(
     viewModel: CartViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
-
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -58,7 +59,7 @@ fun CartScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             )
@@ -126,10 +127,11 @@ fun CartScreen(
         }
     }
 }
-
 @Composable
 fun FreeShippingBanner(subtotal: Double) {
     val remaining = 500.0 - subtotal
+    val locale = LocalConfiguration.current.locales[0]
+    
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = if (remaining <= 0) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
@@ -148,7 +150,10 @@ fun FreeShippingBanner(subtotal: Double) {
             Text(
                 text = if (remaining <= 0) 
                     "You've unlocked FREE Shipping!" 
-                    else "Add ₹${String.format(Locale.getDefault(), "%.0f", remaining)} more for FREE shipping",
+                else {
+                    val formattedRemaining = String.format(locale, "%.0f", remaining)
+                    "Add ₹$formattedRemaining more for FREE shipping"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (remaining <= 0) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onPrimaryContainer
@@ -272,8 +277,12 @@ fun SwipeableCartItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val locale = LocalConfiguration.current.locales[0]
+                    val formattedPrice = remember(cartItem.price, locale) {
+                        String.format(locale, "%.2f", cartItem.price)
+                    }
                     Text(
-                        text = "₹${String.format(Locale.getDefault(), "%.2f", cartItem.price)}",
+                        text = "₹$formattedPrice",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
@@ -317,6 +326,7 @@ fun SwipeableCartItem(
 
 @Composable
 fun OrderSummaryCard(subtotal: Double, shipping: Double, tax: Double) {
+    val locale = LocalConfiguration.current.locales[0]
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -329,9 +339,9 @@ fun OrderSummaryCard(subtotal: Double, shipping: Double, tax: Double) {
                 fontWeight = FontWeight.ExtraBold
             )
             Spacer(modifier = Modifier.height(16.dp))
-            SummaryRow("Subtotal", "₹${String.format(Locale.getDefault(), "%.2f", subtotal)}")
-            SummaryRow("Shipping Fee", if (shipping == 0.0) "FREE" else "₹${String.format(Locale.getDefault(), "%.2f", shipping)}")
-            SummaryRow("Estimated Tax", "₹${String.format(Locale.getDefault(), "%.2f", tax)}")
+            SummaryRow("Subtotal", "₹${String.format(locale, "%.2f", subtotal)}")
+            SummaryRow("Shipping Fee", if (shipping == 0.0) "FREE" else "₹${String.format(locale, "%.2f", shipping)}")
+            SummaryRow("Estimated Tax", "₹${String.format(locale, "%.2f", tax)}")
             
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             
@@ -346,7 +356,7 @@ fun OrderSummaryCard(subtotal: Double, shipping: Double, tax: Double) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "₹${String.format(Locale.getDefault(), "%.2f", subtotal + shipping + tax)}",
+                    text = "₹${String.format(locale, "%.2f", subtotal + shipping + tax)}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
@@ -374,6 +384,7 @@ fun SummaryRow(label: String, value: String) {
 
 @Composable
 fun CartBottomBar(total: Double, onCheckout: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Color.White,
@@ -391,7 +402,7 @@ fun CartBottomBar(total: Double, onCheckout: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Payable Amount", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                 Text(
-                    "₹${String.format(Locale.getDefault(), "%.2f", total)}",
+                    "₹${String.format(locale, "%.2f", total)}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
